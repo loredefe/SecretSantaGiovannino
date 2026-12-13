@@ -155,9 +155,10 @@
     <!-- Canvas per l'esplosione di coriandoli -->
     <canvas id="confetti-canvas"></canvas>
 
-    <!-- Player YouTube Nascosto -->
+    <!-- Player YouTube Nascosti (Sottofondo + Effetto Risposta Esatta) -->
     <div id="yt-player-container" class="fixed -left-[9999px] -top-[9999px] w-1 h-1 opacity-0 pointer-events-none">
         <div id="yt-player"></div>
+        <div id="yt-effect-player"></div>
     </div>
 
     <!-- Pulsante Flottante Audio -->
@@ -516,13 +517,16 @@
         const NOME_UTENTE_CORRETTO = "Giovannino";
         const PASSWORD_CORRETTA = "sempre";
 
-        // ID video YouTube per la canzone di sottofondo (es. "dQw4w9WgXcQ")
+        // 1) Canzone di sottofondo generale (ID video YouTube)
         const YOUTUBE_VIDEO_ID = "dQw4w9WgXcQ";
 
-        // File audio opzionali (.mp3) per risposta esatta e risposta sbagliata.
-        // Se li lasci vuoti "", il sito userà suoni integrati generati automaticamente!
-        const SOUND_CORRECT_URL = ""; // es: "risposta_esatta.mp3"
-        const SOUND_WRONG_URL   = ""; // es: "risposta_sbagliata.mp3"
+        // 2) Spezzone "STO SOTT O MARADON" per risposta corretta
+        const EFFECT_YOUTUBE_ID = "INSERISCI_ID_STO_SOTT_O_MARADON"; // <-- ID video YT
+        const EFFECT_START_SECONDS = 32;  // <-- Secondo esatto in cui inizia la parte che vuoi
+        const EFFECT_DURATION_SECONDS = 4; // <-- Quanti secondi deve durare lo spezzone
+
+        // File audio opzionale (.mp3) per risposta sbagliata (lascia "" per il buzzer integrato)
+        const SOUND_WRONG_URL = "";
 
         // Lista delle 3 domande dell'indovinello
         const quizQuestions = [
@@ -559,9 +563,11 @@
         ];
 
         // ==========================================
-        // 1. MOTORE AUDIO (YOUTUBE + EFFETTI QUIZ)
+        // 1. MOTORE AUDIO (YOUTUBE SOTTOFONDO + EFFETTO)
         // ==========================================
         let ytPlayer = null;
+        let ytEffectPlayer = null;
+        let effectStopTimer = null;
         let isMusicPlaying = false;
         let audioCtx = null;
 
@@ -570,6 +576,7 @@
         document.head.appendChild(tag);
 
         function onYouTubeIframeAPIReady() {
+            // Player 1: Musica di sottofondo
             ytPlayer = new YT.Player('yt-player', {
                 height: '1',
                 width: '1',
@@ -582,11 +589,32 @@
                     playsinline: 1
                 }
             });
+
+            // Player 2: Spezzone "Sto Sott 'o Maradon"
+            ytEffectPlayer = new YT.Player('yt-effect-player', {
+                height: '1',
+                width: '1',
+                videoId: EFFECT_YOUTUBE_ID,
+                playerVars: {
+                    autoplay: 0,
+                    controls: 0,
+                    start: EFFECT_START_SECONDS,
+                    playsinline: 1
+                },
+                events: {
+                    onReady: function(event) {
+                        event.target.cueVideoById({
+                            videoId: EFFECT_YOUTUBE_ID,
+                            startSeconds: EFFECT_START_SECONDS
+                        });
+                    }
+                }
+            });
         }
 
         function playSecretSong() {
             if (ytPlayer && typeof ytPlayer.playVideo === 'function') {
-                ytPlayer.setVolume(65);
+                ytPlayer.setVolume(60);
                 ytPlayer.playVideo();
                 isMusicPlaying = true;
 
@@ -614,25 +642,47 @@
             }
         }
 
-        // Riproduce traccia audio (MP3 custom o effetto Web Audio integrato)
+        // Riproduce lo spezzone YT su risposta corretta, o il buzzer su errore
         function playQuizSound(type) {
-            const customSrc = type === 'correct' ? SOUND_CORRECT_URL : SOUND_WRONG_URL;
+            if (type === 'correct') {
+                // Abbassa temporaneamente la musica di sottofondo
+                if (ytPlayer && isMusicPlaying && typeof ytPlayer.setVolume === 'function') {
+                    ytPlayer.setVolume(12);
+                }
 
-            // Abbassa temporaneamente YouTube per far sentire bene l'effetto
+                if (ytEffectPlayer && typeof ytEffectPlayer.seekTo === 'function') {
+                    clearTimeout(effectStopTimer);
+                    ytEffectPlayer.setVolume(100);
+                    ytEffectPlayer.seekTo(EFFECT_START_SECONDS, true);
+                    ytEffectPlayer.playVideo();
+
+                    // Ferma lo spezzone dopo N secondi e rialza il sottofondo
+                    effectStopTimer = setTimeout(() => {
+                        ytEffectPlayer.pauseVideo();
+                        ytEffectPlayer.seekTo(EFFECT_START_SECONDS, true);
+                        if (ytPlayer && isMusicPlaying) {
+                            ytPlayer.setVolume(60);
+                        }
+                    }, EFFECT_DURATION_SECONDS * 1000);
+                }
+                return;
+            }
+
+            // CASO RISPOSTA SBAGLIATA
             if (ytPlayer && isMusicPlaying && typeof ytPlayer.setVolume === 'function') {
                 ytPlayer.setVolume(20);
                 setTimeout(() => {
-                    if (isMusicPlaying) ytPlayer.setVolume(65);
-                }, 1300);
+                    if (isMusicPlaying) ytPlayer.setVolume(60);
+                }, 1000);
             }
 
-            if (customSrc) {
-                const audio = new Audio(customSrc);
+            if (SOUND_WRONG_URL) {
+                const audio = new Audio(SOUND_WRONG_URL);
                 audio.play().catch(() => {});
                 return;
             }
 
-            // Fallback integrato con Web Audio API (nessun file esterno richiesto)
+            // Buzzer errore integrato (Web Audio API)
             try {
                 if (!audioCtx) {
                     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -647,26 +697,13 @@
                 osc.connect(gain);
                 gain.connect(audioCtx.destination);
 
-                if (type === 'correct') {
-                    // Arpeggio positivo (Do - Mi - Sol)
-                    osc.type = 'triangle';
-                    osc.frequency.setValueAtTime(523.25, now);
-                    osc.frequency.setValueAtTime(659.25, now + 0.1);
-                    osc.frequency.setValueAtTime(783.99, now + 0.2);
-                    gain.gain.setValueAtTime(0.25, now);
-                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
-                    osc.start(now);
-                    osc.stop(now + 0.45);
-                } else {
-                    // Buzzer errore grave
-                    osc.type = 'sawtooth';
-                    osc.frequency.setValueAtTime(160, now);
-                    osc.frequency.linearRampToValueAtTime(110, now + 0.35);
-                    gain.gain.setValueAtTime(0.25, now);
-                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
-                    osc.start(now);
-                    osc.stop(now + 0.4);
-                }
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(160, now);
+                osc.frequency.linearRampToValueAtTime(110, now + 0.35);
+                gain.gain.setValueAtTime(0.25, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+                osc.start(now);
+                osc.stop(now + 0.4);
             } catch (e) {}
         }
 
@@ -881,7 +918,7 @@
             const cardEl = document.getElementById('quiz-card');
 
             if (selectedIdx === q.correctIndex) {
-                // RISPOSTA ESATTA
+                // RISPOSTA ESATTA -> Parte spezzone "Sto Sott 'o Maradon"
                 playQuizSound('correct');
                 if (navigator.vibrate) navigator.vibrate([40, 30, 80]);
 
@@ -899,7 +936,7 @@
                     } else {
                         triggerReveal();
                     }
-                }, 1150);
+                }, EFFECT_DURATION_SECONDS * 1000);
 
             } else {
                 // RISPOSTA SBAGLIATA -> Suono errore, shake e ripristino domanda corrente
@@ -915,7 +952,7 @@
                 feedbackEl.innerText = q.wrongMessage;
                 feedbackEl.classList.remove('hidden');
 
-                // Ripristina la scelta della domanda corrente dopo 1.4 secondi
+                // Ripristina la scelta della domanda corrente dopo 1.45 secondi
                 setTimeout(() => {
                     renderCurrentQuestion();
                 }, 1450);
@@ -1019,6 +1056,11 @@
         }
 
         function resetExperience() {
+            clearTimeout(effectStopTimer);
+            if (ytEffectPlayer && typeof ytEffectPlayer.pauseVideo === 'function') {
+                ytEffectPlayer.pauseVideo();
+            }
+
             document.getElementById('screen-reveal').classList.add('hidden');
             document.getElementById('screen-reveal').classList.remove('flex');
             document.getElementById('screen-quiz').classList.add('hidden');
