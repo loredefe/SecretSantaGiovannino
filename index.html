@@ -325,10 +325,13 @@
         <!-- ========================================================= -->
         <section id="screen-loading" class="hidden flex-col items-center text-center space-y-6 my-auto">
             <!-- Spinner Tecnologico -->
-            <div class="relative w-24 h-24 flex items-center justify-center">
-                <div class="absolute inset-0 rounded-full border-4 border-zinc-800"></div>
-                <div class="absolute inset-0 rounded-full border-4 border-t-yellow-400 border-r-emerald-400 border-b-transparent border-l-transparent animate-spin"></div>
-                <span id="loading-percent" class="font-mono text-xl font-black text-yellow-400">0%</span>
+            <!-- Riquadro Foto Contenuto -->
+            <div class="relative w-full flex-grow my-1.5 rounded-lg overflow-hidden border-2 border-zinc-800 shadow-inner bg-black">
+            <img 
+                src="giovannino.jpeg" 
+                alt="8 di Coppe" 
+                class="w-full h-full object-contain"
+            >
             </div>
 
             <div class="space-y-2 w-full">
@@ -369,7 +372,7 @@
                 </h1>
                 <p class="text-sm text-zinc-200 font-medium leading-relaxed bg-black/40 p-3 rounded-xl border border-white/10">
                     <strong class="text-yellow-400">MAZZO DI CARTE NAPOLETANE</strong> <br>
-                    <span class="text-xs text-zinc-400">(Edizione Limitata: zero batterie, 100% piantini garantiti a Scop).</span>
+                    <span class="text-xs text-zinc-400">(Edizione Limitata: 100% accuse garantite a Scopone).</span>
                 </p>
             </div>
 
@@ -398,12 +401,12 @@
                                 </div>
 
                                 <!-- Riquadro Foto Contenuto (evita che lo zoom copra numeri e motto) -->
-                                <div class="relative w-full flex-grow my-1.5 rounded-lg overflow-hidden border-2 border-zinc-800 shadow-inner bg-white">
-                                    <img 
-                                        src="giovannino.jpeg" 
-                                        alt="8 di Coppe" 
-                                        class="w-full h-full object-cover object-center scale-[1.35]"
-                                    >
+                                <div class="w-full flex-grow my-0.5 rounded overflow-hidden border border-zinc-700 bg-black">
+                                <img 
+                                    src="giovannino.jpeg" 
+                                    alt="8 di Coppe" 
+                                    class="w-full h-full object-contain"
+                                >
                                 </div>
 
                                 <!-- Motto inferiore carta -->
