@@ -373,9 +373,9 @@
                 </p>
             </div>
 
-            <!-- CARTA NAPOLETANA 3D INTERATTIVA (FLIP) -->
+            <!-- CARTA NAPOLETANA 3D INTERATTIVA (FLIP) - 8 DI COPPE CUSTOM -->
             <div class="flex flex-col items-center">
-                <div class="w-56 h-84 sm:w-60 sm:h-96 perspective-1000 cursor-pointer" onclick="flipMainCard()" style="height: 360px;">
+                <div class="w-56 sm:w-60 perspective-1000 cursor-pointer" onclick="flipMainCard()" style="height: 360px;">
                     <div id="main-card-inner" class="card-3d-inner">
                         
                         <!-- RETRO CARTA (Decorazione Napoletana Classica) -->
@@ -387,50 +387,27 @@
                             </div>
                         </div>
 
-                        <!-- FRONTE CARTA: L'ASSO DI BASTONI / SETTEBELLO CUSTOM SVG -->
-                        <div class="card-face card-front p-3 flex flex-col justify-between select-none">
-                            <div class="napoletana-border w-full h-full p-2.5 flex flex-col justify-between items-center bg-[#FFFBEB]">
+                        <!-- FRONTE CARTA: 8 DI COPPE GIOVANNINO -->
+                        <div class="card-face card-front p-2.5 flex flex-col justify-between select-none">
+                            <div class="napoletana-border w-full h-full p-2 flex flex-col justify-between items-center bg-[#FFFBEB] overflow-hidden">
                                 <!-- Intestazione Carta -->
-                                <div class="w-full flex justify-between items-center px-1">
-                                    <span class="font-serif font-black text-xl text-red-700">1</span>
-                                    <span class="font-mono text-[9px] font-bold uppercase tracking-widest text-zinc-500">Edizione Secret Santa</span>
-                                    <span class="font-serif font-black text-xl text-red-700">1</span>
+                                <div class="w-full flex justify-between items-center px-1 shrink-0">
+                                    <span class="font-serif font-black text-xl text-red-700 leading-none">8</span>
+                                    <span class="font-mono text-[9px] font-bold uppercase tracking-widest text-zinc-600">8 di Coppe • Ed. VIP</span>
+                                    <span class="font-serif font-black text-xl text-red-700 leading-none">8</span>
                                 </div>
 
-                                <!-- Illustrazione Vettoriale Asso di Bastoni Napoletano -->
-                                <div class="my-auto flex flex-col items-center justify-center">
-                                    <svg class="w-36 h-48 drop-shadow-md" viewBox="0 0 160 220" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                        <!-- Raggi dorati di sfondo -->
-                                        <circle cx="80" cy="110" r="55" fill="#FEF08A" opacity="0.5"/>
-                                        <circle cx="80" cy="110" r="40" stroke="#EAB308" stroke-width="1.5" stroke-dasharray="4 4"/>
-                                        
-                                        <!-- Foglie d'alloro / decorazioni laterali -->
-                                        <path d="M52 145C35 130 35 90 52 75" stroke="#15803D" stroke-width="4" stroke-linecap="round"/>
-                                        <path d="M108 145C125 130 125 90 108 75" stroke="#15803D" stroke-width="4" stroke-linecap="round"/>
-                                        <circle cx="42" cy="110" r="5" fill="#DC2626"/>
-                                        <circle cx="118" cy="110" r="5" fill="#DC2626"/>
-                                        <circle cx="46" cy="90" r="4" fill="#EAB308"/>
-                                        <circle cx="114" cy="90" r="4" fill="#EAB308"/>
-                                        <circle cx="46" cy="130" r="4" fill="#EAB308"/>
-                                        <circle cx="114" cy="130" r="4" fill="#EAB308"/>
-
-                                        <!-- Il Grande Bastone Centrale (Clava Napoletana) -->
-                                        <path d="M74 28C74 22 86 22 86 28L91 185C91 193 69 193 69 185L74 28Z" fill="#92400E" stroke="#1C1917" stroke-width="3"/>
-                                        <!-- Sfumatura legno -->
-                                        <path d="M78 30L81 183" stroke="#D97706" stroke-width="3" stroke-linecap="round"/>
-                                        <!-- Nodi del bastone -->
-                                        <ellipse cx="71" cy="70" rx="4" ry="2.5" fill="#78350F" stroke="#1C1917" stroke-width="2"/>
-                                        <ellipse cx="89" cy="105" rx="4" ry="2.5" fill="#78350F" stroke="#1C1917" stroke-width="2"/>
-                                        <ellipse cx="70" cy="145" rx="4" ry="2.5" fill="#78350F" stroke="#1C1917" stroke-width="2"/>
-
-                                        <!-- Cartiglio centrale con motto meme -->
-                                        <rect x="22" y="96" width="116" height="28" rx="6" fill="#DC2626" stroke="#1C1917" stroke-width="2.5"/>
-                                        <text x="80" y="114" text-anchor="middle" fill="#FEF08A" font-family="Montserrat, sans-serif" font-weight="900" font-size="11" letter-spacing="0.5">ASSO DI MAZZATE</text>
-                                    </svg>
+                                <!-- Foto Giovannino 8 di Coppe -->
+                                <div class="relative w-full flex-grow my-1.5 rounded-lg overflow-hidden border-2 border-zinc-800 shadow-inner bg-white">
+                                    <img 
+                                        src="giovannino.jpeg" 
+                                        alt="8 di Coppe Giovannino" 
+                                        class="w-full h-full object-cover object-center scale-[1.35]"
+                                    >
                                 </div>
 
                                 <!-- Motto inferiore carta -->
-                                <div class="w-full text-center border-t border-zinc-300 pt-1.5">
+                                <div class="w-full text-center border-t border-zinc-300 pt-1 shrink-0">
                                     <p class="font-serif italic font-bold text-xs text-red-800">
                                         "Chi non risica, non scopa."
                                     </p>
@@ -455,17 +432,17 @@
                 <!-- Box Risultato Carta Pescata (SEMPRE 8 DI COPPE) -->
                 <div id="fortune-result" class="hidden bg-black/60 border border-yellow-400/30 rounded-2xl p-4 space-y-3 transition-all">
                     <div class="flex items-center justify-center gap-3.5">
-                        <!-- Illustrazione SVG Miniatura 8 di Coppe Napoletano -->
-                        <div class="w-16 h-22 rounded-xl bg-[#FFFBEB] border-2 border-yellow-500 shadow-md p-1.5 flex flex-col items-center justify-between shrink-0">
-                            <span class="font-serif font-black text-[11px] text-red-700 leading-none self-start">8</span>
-                            <svg class="w-9 h-11" viewBox="0 0 60 70" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <!-- Coppa dorata napoletana -->
-                                <path d="M16 14H44L40 34C39 40 34 44 30 44C26 44 21 40 20 34L16 14Z" fill="#FACC15" stroke="#1C1917" stroke-width="2.5"/>
-                                <path d="M20 20H40" stroke="#DC2626" stroke-width="2"/>
-                                <rect x="27" y="44" width="6" height="12" fill="#EAB308" stroke="#1C1917" stroke-width="2"/>
-                                <path d="M18 58H42L39 54H21L18 58Z" fill="#FACC15" stroke="#1C1917" stroke-width="2"/>
-                            </svg>
-                            <span class="font-serif font-black text-[11px] text-red-700 leading-none self-end">8</span>
+                        <!-- Miniatura 8 di Coppe con foto Giovannino -->
+                        <div class="w-16 h-24 rounded-xl bg-[#FFFBEB] border-2 border-yellow-500 shadow-md p-1 flex flex-col items-center justify-between shrink-0 overflow-hidden">
+                            <span class="font-serif font-black text-[10px] text-red-700 leading-none self-start">8</span>
+                            <div class="w-full flex-grow my-0.5 rounded overflow-hidden border border-zinc-700">
+                                <img 
+                                    src="giovannino.jpeg" 
+                                    alt="8 di Coppe" 
+                                    class="w-full h-full object-cover object-center scale-[1.35]"
+                                >
+                            </div>
+                            <span class="font-serif font-black text-[10px] text-red-700 leading-none self-end">8</span>
                         </div>
                         <div class="text-left">
                             <span class="text-[10px] font-mono uppercase text-yellow-400 font-bold">Carta Estratta:</span>
@@ -512,7 +489,6 @@
         // ==========================================
         // 0. CONFIGURAZIONE CREDENZIALI (PERSONALIZZABILI QUI!)
         // ==========================================
-        // Puoi cambiare queste due variabili con il soprannome del tuo amico e una password a tema!
         const NOME_UTENTE_CORRETTO = "Giovannino";
         const PASSWORD_CORRETTA = "sempre";
 
@@ -571,7 +547,7 @@
 
                 let extraHint = "";
                 if (authAttempts === 2) {
-                    extraHint = `<br><span class="text-yellow-300 mt-1 block">💡 Indizio 1: chi sei?  forza napoli ...</span>`;
+                    extraHint = `<br><span class="text-yellow-300 mt-1 block">💡 Indizio 1: chi sei? forza napoli ...</span>`;
                 } else if (authAttempts >= 3) {
                     extraHint = `<br><span class="text-yellow-300 mt-1 block">🆘 Dai, te lo dico io: scrivi <b>${NOME_UTENTE_CORRETTO}</b> e <b>${PASSWORD_CORRETTA}</b>!</span>`;
                 }
@@ -614,7 +590,6 @@
         ];
 
         function startFakeLoading() {
-            // Vibrazione aptica se supportata dal telefono
             if (navigator.vibrate) navigator.vibrate(50);
 
             document.getElementById('screen-intro').classList.add('hidden');
@@ -635,14 +610,12 @@
                     bar.style.width = current.pct + '%';
                     pctText.innerText = current.pct + '%';
                     
-                    // Effetto fade sul testo
                     msgText.style.opacity = 0;
                     setTimeout(() => {
                         msgText.innerText = current.text;
                         msgText.style.opacity = 1;
                     }, 150);
 
-                    // Aggiungi riga al terminale
                     const logLine = document.createElement('div');
                     logLine.innerText = current.log;
                     if (step === 2 || step === 3) logLine.classList.add('text-rose-400');
@@ -695,7 +668,6 @@
             const btn = document.getElementById('btn-draw-fortune');
             const riggedBadge = document.getElementById('fortune-rigged-badge');
 
-            // Piccolo effetto caricamento
             btn.disabled = true;
             btn.innerHTML = "<span>🔮 Mescolando il mazzo...</span>";
 
@@ -735,7 +707,6 @@
         function copyShareMessage() {
             const textToCopy = "Pensavo di aver vinto un iPhone al Secret Santa via NFC e invece mi hanno regalato un mazzo di carte napoletane 😭🃏 Buon Natale tirchi!";
             
-            // Uso di execCommand per massima compatibilità mobile e iframe
             const textArea = document.createElement("textarea");
             textArea.value = textToCopy;
             textArea.style.position = "fixed";
@@ -768,7 +739,6 @@
             document.getElementById('loading-bar').style.width = '0%';
             document.getElementById('loading-percent').innerText = '0%';
 
-            // Reset form auth
             document.getElementById('auth-username').value = '';
             document.getElementById('auth-password').value = '';
             document.getElementById('auth-feedback').classList.add('hidden');
@@ -845,7 +815,6 @@
             update();
         }
 
-        // Adatta canvas al resize dello schermo
         window.addEventListener('resize', () => {
             const canvas = document.getElementById('confetti-canvas');
             canvas.width = window.innerWidth;
