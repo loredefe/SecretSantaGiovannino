@@ -155,8 +155,8 @@
     <!-- Canvas per l'esplosione di coriandoli -->
     <canvas id="confetti-canvas"></canvas>
 
-    <!-- Player YouTube Nascosti (Sottofondo + Effetto Risposta Esatta) -->
-    <div id="yt-player-container" class="fixed -left-[9999px] -top-[9999px] w-1 h-1 opacity-0 pointer-events-none">
+    <!-- Player YouTube Nascosti (200x200px con opacity minima per evitare blocchi policy YT) -->
+    <div id="yt-player-container" class="fixed bottom-0 right-0 w-[200px] h-[200px] opacity-[0.01] pointer-events-none -z-10 overflow-hidden">
         <div id="yt-player"></div>
         <div id="yt-effect-player"></div>
     </div>
@@ -576,18 +576,23 @@
         document.head.appendChild(tag);
 
         function onYouTubeIframeAPIReady() {
+            const originParam = window.location.origin && window.location.origin !== "null"
+                ? window.location.origin
+                : undefined;
+
             // Player 1: Musica di sottofondo (attivo solo se YOUTUBE_VIDEO_ID non è vuoto)
             if (YOUTUBE_VIDEO_ID) {
                 ytPlayer = new YT.Player('yt-player', {
-                    height: '1',
-                    width: '1',
+                    height: '200',
+                    width: '200',
                     videoId: YOUTUBE_VIDEO_ID,
                     playerVars: {
                         autoplay: 0,
                         controls: 0,
                         loop: 1,
                         playlist: YOUTUBE_VIDEO_ID,
-                        playsinline: 1
+                        playsinline: 1,
+                        origin: originParam
                     }
                 });
             }
@@ -595,14 +600,16 @@
             // Player 2: Spezzone "Sto Sott 'o Maradon"
             if (EFFECT_YOUTUBE_ID) {
                 ytEffectPlayer = new YT.Player('yt-effect-player', {
-                    height: '1',
-                    width: '1',
+                    height: '200',
+                    width: '200',
                     videoId: EFFECT_YOUTUBE_ID,
                     playerVars: {
                         autoplay: 0,
                         controls: 0,
                         start: EFFECT_START_SECONDS,
-                        playsinline: 1
+                        playsinline: 1,
+                        rel: 0,
+                        origin: originParam
                     },
                     events: {
                         onReady: function(event) {
@@ -617,15 +624,15 @@
         }
 
         function playSecretSong() {
-            // Sblocca il player effetto su mobile durante il tap dell'utente
-            if (ytEffectPlayer && typeof ytEffectPlayer.playVideo === 'function') {
+            // Pre-carica silenziosamente il punto di partenza al primo tap
+            if (ytEffectPlayer && typeof ytEffectPlayer.mute === 'function') {
                 ytEffectPlayer.mute();
                 ytEffectPlayer.playVideo();
                 setTimeout(() => {
                     ytEffectPlayer.pauseVideo();
                     ytEffectPlayer.seekTo(EFFECT_START_SECONDS, true);
                     ytEffectPlayer.unMute();
-                }, 250);
+                }, 400);
             }
 
             // Avvia la musica di sottofondo solo se impostata
@@ -666,12 +673,13 @@
                     ytPlayer.setVolume(12);
                 }
 
-                if (ytEffectPlayer && typeof ytEffectPlayer.seekTo === 'function') {
+                if (ytEffectPlayer && typeof ytEffectPlayer.playVideo === 'function') {
                     clearTimeout(effectStopTimer);
                     ytEffectPlayer.unMute();
                     ytEffectPlayer.setVolume(100);
-                    ytEffectPlayer.seekTo(EFFECT_START_SECONDS, true);
+                    // Avvia subito nel contesto del click (senza aspettare seekTo)
                     ytEffectPlayer.playVideo();
+                    ytEffectPlayer.seekTo(EFFECT_START_SECONDS, true);
 
                     // Ferma lo spezzone dopo N secondi e rialza il sottofondo
                     effectStopTimer = setTimeout(() => {
