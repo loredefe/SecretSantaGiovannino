@@ -496,7 +496,7 @@
         let hintStep = 0;
 
         const authErrorMessages = [
-            "🚫 Accesso negato! Sicuro di non essere un infiltrato?",
+            "🚫 Accesso negato! Sicuro di essere tu il malcapitato?",
             "❌ Sbagliato! Neanche a indovinare le password sei buono...",
             "🚨 Allarme intruso! Babbo Natale sta già chiamando la finanza.",
             "🤦‍♂️ Ancora errore? Mi sa che pure col mazzo di carte farai fatica..."
@@ -525,7 +525,7 @@
                 // Login riuscito!
                 if (navigator.vibrate) navigator.vibrate([60, 40, 100]);
                 feedbackEl.className = "rounded-xl p-3 text-xs font-bold leading-relaxed border bg-emerald-950/80 border-emerald-500/50 text-emerald-300";
-                feedbackEl.innerText = "✅ Identità confermata! Benvenuto, fenomeno. Sblocco area VIP...";
+                feedbackEl.innerText = "✅ Identità confermata! Benvenuto, Giovannino. Sblocco area riservata...";
                 feedbackEl.classList.remove('hidden');
 
                 setTimeout(() => {
@@ -547,9 +547,9 @@
 
                 let extraHint = "";
                 if (authAttempts === 2) {
-                    extraHint = `<br><span class="text-yellow-300 mt-1 block">💡 Indizio 1: chi sei? forza napoli ...</span>`;
+                    extraHint = `<br><span class="text-yellow-300 mt-1 block"> Indizio 1: chi sei? <br> Indizio 2: forza napoli ...</span>`;
                 } else if (authAttempts >= 3) {
-                    extraHint = `<br><span class="text-yellow-300 mt-1 block">🆘 Dai, te lo dico io: scrivi <b>${NOME_UTENTE_CORRETTO}</b> e <b>${PASSWORD_CORRETTA}</b>!</span>`;
+                    extraHint = `<br><span class="text-yellow-300 mt-1 block"> Dai, te lo dico io: scrivi <b>${NOME_UTENTE_CORRETTO}</b> e <b>${PASSWORD_CORRETTA}</b>!</span>`;
                 }
 
                 feedbackEl.className = "rounded-xl p-3 text-xs font-semibold leading-relaxed border bg-rose-950/80 border-rose-500/50 text-rose-200";
@@ -565,14 +565,14 @@
 
             if (hintStep === 1) {
                 feedbackEl.className = "rounded-xl p-3 text-xs font-semibold leading-relaxed border bg-amber-950/80 border-yellow-500/50 text-yellow-200";
-                feedbackEl.innerHTML = `💡 <b>Indizio pietoso:</b><br>• Utente: <b>${NOME_UTENTE_CORRETTO}</b> (ironico, ovviamente)<br>• Password: <b>${PASSWORD_CORRETTA}</b> (il gioco napoletano a coppie)<br><span class="text-[11px] text-zinc-400 block mt-1">Se sei troppo pigro anche per scrivere, ripremi il tasto qui sotto.</span>`;
+                feedbackEl.innerHTML = `💡 <b>Indizio pietoso:</b><br>• Utente: <b>${NOME_UTENTE_CORRETTO} <br>• Password: <b>${PASSWORD_CORRETTA}</b><br><span class="text-[11px] text-zinc-400 block mt-1">Se sei troppo pigro anche per scrivere, ripremi il tasto qui sotto.</span>`;
                 feedbackEl.classList.remove('hidden');
             } else {
                 // Compila automaticamente i campi dopo averlo preso in giro
                 document.getElementById('auth-username').value = NOME_UTENTE_CORRETTO;
                 document.getElementById('auth-password').value = PASSWORD_CORRETTA;
                 feedbackEl.className = "rounded-xl p-3 text-xs font-semibold leading-relaxed border bg-amber-950/80 border-yellow-500/50 text-yellow-200";
-                feedbackEl.innerHTML = "🙄 Te li ho scritti io perché mi fai pena. Ora premi il tasto dorato!";
+                feedbackEl.innerHTML = "mi rifiuto di credere che davvero li abbia sbagliati cosi tante volte..";
                 feedbackEl.classList.remove('hidden');
             }
         }
@@ -581,11 +581,10 @@
         // 1. GESTIONE SCHERMATE & CARICAMENTO FINTO
         // ==========================================
         const loadingMessages = [
-            { pct: 12, text: "Analisi del tuo karma natalizio...", log: "> Karma rilevato: dubbio (troppi pacchi tirati)." },
+            { pct: 12, text: "Analisi del tuo karma natalizio...", log: "> Karma rilevato: dubbio." },
             { pct: 30, text: "Calcolo del budget massimo consentito...", log: "> Fondi insufficienti (o quasi)" },
-            { pct: 52, text: "Esclusione iPhone 17 (troppo poveri)...", log: "> ERROR 404: Fondi insufficienti per Apple." },
-            { pct: 74, text: "Esclusione weekend sulla neve...", log: "> Reindirizzamento verso: " },
-            { pct: 92, text: "Ricerca di qualcosa di più economico...", log: "> Match perfetto trovato a Napoli!" },
+            { pct: 74, text: "Esclusione weekend sulla neve...", log: "> Reindirizzamento verso: SOTT O MARADON" },
+            { pct: 92, text: "Ricerca di qualcosa di più economico...", log: "> Match perfetto trovato!" },
             { pct: 100, text: "Sblocco asset completato!", log: "> PREPARATI ALLA DELUSIONE..." }
         ];
 
@@ -669,7 +668,7 @@
             const riggedBadge = document.getElementById('fortune-rigged-badge');
 
             btn.disabled = true;
-            btn.innerHTML = "<span>🔮 Mescolando il mazzo...</span>";
+            btn.innerHTML = "<span> Mescolando il mazzo...</span>";
 
             setTimeout(() => {
                 fortuneDrawsCount++;
@@ -683,14 +682,14 @@
 
                 resultBox.classList.remove('hidden');
                 btn.disabled = false;
-                btn.innerHTML = "<span>🔄 Riprova (tanto esce sempre questa)</span>";
+                btn.innerHTML = "<span> Riprova (tanto esce sempre questa)</span>";
             }, 400);
         }
 
         // ==========================================
         // 4. UTILITY: TOAST, COPIA CLIPBOARD, RESET
         // ==========================================
-        function showToast(message, icon = "✨") {
+        function showToast(message) {
             const toast = document.getElementById('toast');
             document.getElementById('toast-msg').innerText = message;
             document.getElementById('toast-icon').innerText = icon;
@@ -705,7 +704,7 @@
         }
 
         function copyShareMessage() {
-            const textToCopy = "Pensavo di aver vinto un iPhone al Secret Santa via NFC e invece mi hanno regalato un mazzo di carte napoletane 😭🃏 Buon Natale tirchi!";
+            const textToCopy = "Ora potrò accusare anche con le nuove carte napoletane";
             
             const textArea = document.createElement("textarea");
             textArea.value = textToCopy;
@@ -717,9 +716,9 @@
 
             try {
                 document.execCommand('copy');
-                showToast("Messaggio copiato! Incollalo su WhatsApp", "📋");
+                showToast("Messaggio copiato! Incollalo su WhatsApp");
             } catch (err) {
-                showToast("Impossibile copiare, fai uno screenshot!", "📸");
+                showToast("Impossibile copiare, fai uno screenshot!");
             }
 
             document.body.removeChild(textArea);
@@ -735,7 +734,7 @@
             document.getElementById('fortune-rigged-badge').classList.add('hidden');
             fortuneDrawsCount = 0;
 
-            document.getElementById('terminal-logs').innerHTML = '<div class="text-emerald-400">> Connessione al polo nord... OK</div>';
+            document.getElementById('terminal-logs').innerHTML = '<div class="text-emerald-400">> Connessione al Polo Nord... OK</div>';
             document.getElementById('loading-bar').style.width = '0%';
             document.getElementById('loading-percent').innerText = '0%';
 
