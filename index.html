@@ -517,13 +517,13 @@
         const NOME_UTENTE_CORRETTO = "Giovannino";
         const PASSWORD_CORRETTA = "sempre";
 
-        // 1) Canzone di sottofondo generale (ID video YouTube)
-        //const YOUTUBE_VIDEO_ID = "dQw4w9WgXcQ";
+        // 1) Canzone di sottofondo generale (lascia "" se non la vuoi)
+        const YOUTUBE_VIDEO_ID = "";
 
         // 2) Spezzone "STO SOTT O MARADON" per risposta corretta
-        const EFFECT_YOUTUBE_ID = "https://www.youtube.com/watch?v=Edk5SRMcv2A&list=RDEdk5SRMcv2A&start_radio=1"; // <-- ID video YT
-        const EFFECT_START_SECONDS = 12;  // <-- Secondo esatto in cui inizia la parte che vuoi
-        const EFFECT_DURATION_SECONDS = 4; // <-- Quanti secondi deve durare lo spezzone
+        const EFFECT_YOUTUBE_ID = "Edk5SRMcv2A";
+        const EFFECT_START_SECONDS = 12;  // Secondo esatto in cui inizia la parte che vuoi
+        const EFFECT_DURATION_SECONDS = 4; // Durata dello spezzone in secondi
 
         // File audio opzionale (.mp3) per risposta sbagliata (lascia "" per il buzzer integrato)
         const SOUND_WRONG_URL = "";
@@ -576,44 +576,60 @@
         document.head.appendChild(tag);
 
         function onYouTubeIframeAPIReady() {
-            // Player 1: Musica di sottofondo
-            ytPlayer = new YT.Player('yt-player', {
-                height: '1',
-                width: '1',
-                videoId: YOUTUBE_VIDEO_ID,
-                playerVars: {
-                    autoplay: 0,
-                    controls: 0,
-                    loop: 1,
-                    playlist: YOUTUBE_VIDEO_ID,
-                    playsinline: 1
-                }
-            });
+            // Player 1: Musica di sottofondo (attivo solo se YOUTUBE_VIDEO_ID non è vuoto)
+            if (YOUTUBE_VIDEO_ID) {
+                ytPlayer = new YT.Player('yt-player', {
+                    height: '1',
+                    width: '1',
+                    videoId: YOUTUBE_VIDEO_ID,
+                    playerVars: {
+                        autoplay: 0,
+                        controls: 0,
+                        loop: 1,
+                        playlist: YOUTUBE_VIDEO_ID,
+                        playsinline: 1
+                    }
+                });
+            }
 
             // Player 2: Spezzone "Sto Sott 'o Maradon"
-            ytEffectPlayer = new YT.Player('yt-effect-player', {
-                height: '1',
-                width: '1',
-                videoId: EFFECT_YOUTUBE_ID,
-                playerVars: {
-                    autoplay: 0,
-                    controls: 0,
-                    start: EFFECT_START_SECONDS,
-                    playsinline: 1
-                },
-                events: {
-                    onReady: function(event) {
-                        event.target.cueVideoById({
-                            videoId: EFFECT_YOUTUBE_ID,
-                            startSeconds: EFFECT_START_SECONDS
-                        });
+            if (EFFECT_YOUTUBE_ID) {
+                ytEffectPlayer = new YT.Player('yt-effect-player', {
+                    height: '1',
+                    width: '1',
+                    videoId: EFFECT_YOUTUBE_ID,
+                    playerVars: {
+                        autoplay: 0,
+                        controls: 0,
+                        start: EFFECT_START_SECONDS,
+                        playsinline: 1
+                    },
+                    events: {
+                        onReady: function(event) {
+                            event.target.cueVideoById({
+                                videoId: EFFECT_YOUTUBE_ID,
+                                startSeconds: EFFECT_START_SECONDS
+                            });
+                        }
                     }
-                }
-            });
+                });
+            }
         }
 
         function playSecretSong() {
-            if (ytPlayer && typeof ytPlayer.playVideo === 'function') {
+            // Sblocca il player effetto su mobile durante il tap dell'utente
+            if (ytEffectPlayer && typeof ytEffectPlayer.playVideo === 'function') {
+                ytEffectPlayer.mute();
+                ytEffectPlayer.playVideo();
+                setTimeout(() => {
+                    ytEffectPlayer.pauseVideo();
+                    ytEffectPlayer.seekTo(EFFECT_START_SECONDS, true);
+                    ytEffectPlayer.unMute();
+                }, 250);
+            }
+
+            // Avvia la musica di sottofondo solo se impostata
+            if (YOUTUBE_VIDEO_ID && ytPlayer && typeof ytPlayer.playVideo === 'function') {
                 ytPlayer.setVolume(60);
                 ytPlayer.playVideo();
                 isMusicPlaying = true;
@@ -645,13 +661,14 @@
         // Riproduce lo spezzone YT su risposta corretta, o il buzzer su errore
         function playQuizSound(type) {
             if (type === 'correct') {
-                // Abbassa temporaneamente la musica di sottofondo
+                // Abbassa temporaneamente la musica di sottofondo se attiva
                 if (ytPlayer && isMusicPlaying && typeof ytPlayer.setVolume === 'function') {
                     ytPlayer.setVolume(12);
                 }
 
                 if (ytEffectPlayer && typeof ytEffectPlayer.seekTo === 'function') {
                     clearTimeout(effectStopTimer);
+                    ytEffectPlayer.unMute();
                     ytEffectPlayer.setVolume(100);
                     ytEffectPlayer.seekTo(EFFECT_START_SECONDS, true);
                     ytEffectPlayer.playVideo();
@@ -806,7 +823,7 @@
         function startFakeLoading() {
             if (navigator.vibrate) navigator.vibrate(50);
 
-            // Avvia la canzone YouTube al click dell'utente
+            // Sblocca l'audio YouTube al tap dell'utente
             playSecretSong();
 
             document.getElementById('screen-intro').classList.add('hidden');
