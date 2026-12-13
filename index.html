@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Protocollo Secret Santa - Livello Oro</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Montserrat & Playfair Display & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Montserrat:ital,wght@0,600;0,800;0,900;1,700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Montserrat', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        gold: {
+                            300: '#FDE047',
+                            400: '#FACC15',
+                            500: '#EAB308',
+                            600: '#CA8A04',
+                        },
+                        felt: {
+                            800: '#064E3B',
+                            900: '#022C22',
+                        }
+                    },
+                    animation: {
+                        'pulse-glow': 'pulseGlow 2s infinite',
+                        'float': 'float 3s ease-in-out infinite',
+                        'shine': 'shine 3s linear infinite',
+                    },
+                    keyframes: {
+                        pulseGlow: {
+                            '0%, 100%': { transform: 'scale(1)', boxShadow: '0 0 20px rgba(250, 204, 21, 0.6)' },
+                            '50%': { transform: 'scale(1.04)', boxShadow: '0 0 35px rgba(250, 204, 21, 0.95)' },
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-8px)' },
+                        },
+                        shine: {
+                            '0%': { backgroundPosition: '-200% center' },
+                            '100%': { backgroundPosition: '200% center' },
+                        },
+                        shake: {
+                            '0%, 100%': { transform: 'translateX(0)' },
+                            '20%, 60%': { transform: 'translateX(-8px)' },
+                            '40%, 80%': { transform: 'translateX(8px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom styles for 3D Flip, Playing Card Aesthetics, and Confetti Canvas */
+        body {
+            background-color: #09090b;
+            color: #ffffff;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Sfondo tavolo verde da gioco / lusso */
+        .bg-luxury-felt {
+            background: radial-gradient(circle at top center, #065f46 0%, #022c22 45%, #09090b 100%);
+        }
+
+        /* Testo dorato metallizzato */
+        .text-gold-gradient {
+            background: linear-gradient(90deg, #FDE047 0%, #CA8A04 25%, #FEF08A 50%, #CA8A04 75%, #FDE047 100%);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: shine 4s linear infinite;
+        }
+
+        /* Carta Napoletana 3D Container */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+
+        .card-3d-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.9s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform-style: preserve-3d;
+        }
+
+        .card-3d-flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 18px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6), 0 0 0 2px rgba(250, 204, 21, 0.4);
+        }
+
+        .card-back {
+            background: repeating-linear-gradient(
+                45deg,
+                #7f1d1d,
+                #7f1d1d 10px,
+                #991b1b 10px,
+                #991b1b 20px
+            );
+            border: 6px solid #fef3c7;
+        }
+
+        .card-front {
+            background-color: #FFFBEB; /* Avorio pergamena */
+            color: #1c1917;
+            transform: rotateY(180deg);
+            border: 6px solid #FDE68A;
+        }
+
+        /* Bordo interno tipico delle carte napoletane */
+        .napoletana-border {
+            border: 2.5px solid #1e293b;
+            border-radius: 10px;
+            position: relative;
+        }
+
+        /* Canvas per i coriandoli */
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 50;
+        }
+
+        /* Toast notification */
+        #toast {
+            transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        .animate-shake {
+            animation: shake 0.45s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-luxury-felt min-h-screen flex flex-col justify-between font-sans selection:bg-yellow-400 selection:text-black">
+
+    <!-- Canvas per l'esplosione di coriandoli -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- Toast Message Box (No alert!) -->
+    <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-zinc-900 border border-yellow-400 text-yellow-300 px-5 py-3 rounded-full shadow-2xl text-sm font-bold tracking-wide opacity-0 pointer-events-none transform -translate-y-4 flex items-center gap-2 whitespace-nowrap">
+        <span id="toast-icon">✨</span>
+        <span id="toast-msg">Messaggio copiato!</span>
+    </div>
+
+    <!-- Header Fisso Stile Sicurezza NFC -->
+    <header class="w-full pt-4 px-4 flex justify-between items-center z-10 max-w-md mx-auto">
+        <div class="flex items-center gap-2 bg-black/40 backdrop-blur-md border border-yellow-500/30 px-3 py-1.5 rounded-full">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 absolute"></span>
+            <span class="font-mono text-[11px] text-emerald-300 font-bold tracking-wider uppercase">NFC TAG VERIFICATO</span>
+        </div>
+        <div class="font-mono text-xs text-yellow-400/80 bg-black/40 px-3 py-1.5 rounded-full border border-white/10">
+            ID: #NAP-2026
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <main class="w-full max-w-md mx-auto px-4 py-6 flex-grow flex flex-col justify-center">
+
+        <!-- ========================================================= -->
+        <!-- FASE 0: SCHERMATA DI AUTENTICAZIONE / VERIFICA IDENTITÀ   -->
+        <!-- ========================================================= -->
+        <section id="screen-auth" class="flex flex-col items-center text-center space-y-5 my-auto">
+            <!-- Icona Scudo / Lucchetto Sicurezza -->
+            <div class="relative w-20 h-20 rounded-3xl bg-gradient-to-br from-red-500/20 to-yellow-500/10 border border-yellow-400/40 flex items-center justify-center shadow-2xl animate-float">
+                <div class="absolute inset-0 rounded-3xl bg-yellow-400/10 blur-xl"></div>
+                <span class="text-4xl">🕵️‍♂️</span>
+            </div>
+
+            <div class="space-y-1.5">
+                <span class="inline-block font-mono text-[11px] uppercase tracking-[0.2em] text-rose-400 font-bold bg-rose-950/60 border border-rose-500/30 px-3 py-1 rounded-full">
+                    🔒 Controllo di Sicurezza Babbo Natale
+                </span>
+                <h1 class="text-2xl sm:text-3xl font-black uppercase tracking-tight leading-tight text-white">
+                    Identificazione <br>
+                    <span class="text-gold-gradient">Obbligatoria</span>
+                </h1>
+                <p class="text-xs sm:text-sm text-zinc-300 leading-relaxed max-w-xs mx-auto pt-1">
+                    Per accertarci che sia davvero lui, inserisci le tue credenziali segrete prima di sbloccare il pacco.
+                </p>
+            </div>
+
+            <!-- Form di Login Meme -->
+            <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="w-full bg-black/55 backdrop-blur-md border border-white/15 rounded-3xl p-5 text-left space-y-4 shadow-2xl">
+                
+                <!-- Campo Nome Utente -->
+                <div class="space-y-1.5">
+                    <label for="auth-username" class="block font-mono text-xs uppercase tracking-wider text-yellow-400 font-bold">
+                        👤 Nome Utente
+                    </label>
+                    <input 
+                        type="text" 
+                        id="auth-username" 
+                        autocomplete="off"
+                        placeholder="Indovina chi sei..."
+                        class="w-full px-4 py-3 rounded-xl bg-zinc-900/90 border border-white/15 text-white placeholder-zinc-500 text-sm font-semibold focus:outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/20 transition-all"
+                    >
+                </div>
+
+                <!-- Campo Password -->
+                <div class="space-y-1.5">
+                    <label for="auth-password" class="block font-mono text-xs uppercase tracking-wider text-yellow-400 font-bold">
+                        🔑 Password Segreta
+                    </label>
+                    <div class="relative">
+                        <input 
+                            type="password" 
+                            id="auth-password" 
+                            placeholder="Parola d'ordine..."
+                            class="w-full px-4 py-3 pr-12 rounded-xl bg-zinc-900/90 border border-white/15 text-white placeholder-zinc-500 text-sm font-semibold focus:outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/20 transition-all"
+                        >
+                        <button type="button" onclick="togglePasswordVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-yellow-300 text-lg p-1 cursor-pointer" title="Mostra/Nascondi password">
+                            <span id="eye-icon">👁️</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Box Messaggio di Errore / Indizio Dinamico -->
+                <div id="auth-feedback" class="hidden rounded-xl p-3 text-xs font-semibold leading-relaxed border">
+                </div>
+
+                <!-- Pulsante Submit -->
+                <button type="submit" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-yellow-400 via-amber-400 to-yellow-500 text-zinc-950 font-black text-sm sm:text-base uppercase tracking-wider shadow-xl animate-pulse-glow active:scale-95 transition-transform flex items-center justify-center gap-2 cursor-pointer">
+                    <span>Accedi e sblocca il regalo</span>
+                    <span class="text-xl">🔓</span>
+                </button>
+
+                <!-- Pulsante Aiuto / Ho dimenticato la password -->
+                <div class="pt-1 text-center">
+                    <button type="button" onclick="revealAuthHint()" class="text-[11px] font-mono text-zinc-400 hover:text-yellow-300 underline decoration-dotted underline-offset-4 transition-colors cursor-pointer">
+                        Ho dimenticato la password 
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- FASE 1: SCHERMATA INIZIALE (FAKE LUXURY / MYSTERY REVEAL) -->
+        <!-- ========================================================= -->
+        <section id="screen-intro" class="hidden flex-col items-center text-center space-y-6 my-auto">
+            <!-- Icona NFC / Lucchetto Dorato SVG -->
+            <div class="relative w-24 h-24 rounded-3xl bg-gradient-to-br from-yellow-400/20 to-amber-600/10 border border-yellow-400/40 flex items-center justify-center shadow-2xl animate-float">
+                <div class="absolute inset-0 rounded-3xl bg-yellow-400/10 blur-xl"></div>
+                <svg class="w-12 h-12 text-yellow-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M6 8.32a7.43 7.43 0 0 1 0 7.36"/>
+                    <path d="M9.46 6.21a11.76 11.76 0 0 1 0 11.58"/>
+                    <path d="M12.91 4.1a15.91 15.91 0 0 1 .01 15.8"/>
+                    <path d="M16.37 2a20.16 20.16 0 0 1 0 20"/>
+                </svg>
+            </div>
+
+            <div class="space-y-2">
+                <p class="font-mono text-xs uppercase tracking-[0.25em] text-yellow-400 font-bold">
+                    Connessione Crittografata Riuscita
+                </p>
+                <h1 class="text-3xl sm:text-4xl font-black uppercase tracking-tight leading-none text-white">
+                    Protocollo <br>
+                    <span class="text-gold-gradient">Secret Santa</span>
+                </h1>
+                <div class="inline-block bg-gradient-to-r from-amber-500/20 via-yellow-400/30 to-amber-500/20 border border-yellow-400/50 rounded-lg px-3 py-1 mt-2">
+                    <span class="text-xs font-extrabold tracking-widest text-yellow-300 uppercase">★ LIVELLO ORO VIP ★</span>
+                </div>
+            </div>
+
+            <p class="text-sm text-zinc-300 leading-relaxed max-w-xs">
+                Hai appena scansionato un chip NFC ad altissima sicurezza. Il sistema ha rilevato un premio esclusivo destinato esclusivamente a te.
+            </p>
+
+            <!-- Box dettali finti -->
+            <div class="w-full bg-black/50 backdrop-blur-md border border-white/10 rounded-2xl p-4 text-left space-y-2 font-mono text-xs">
+                <div class="flex justify-between">
+                    <span class="text-zinc-400">STATO PACCO:</span>
+                    <span class="text-emerald-400 font-bold">PRONTO ALLO SBLOCCO</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-zinc-400">VALORE STIMATO:</span>
+                    <span class="text-yellow-400 font-bold">INESTIMABILE (FORSE)</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-zinc-400">STA ACCUSANDO:</span>
+                    <span class="text-rose-400 font-bold">ASSAI</span>
+                </div>
+            </div>
+
+            <!-- Pulsante Sblocco -->
+            <div class="w-full pt-2">
+                <button id="btn-unlock" onclick="startFakeLoading()" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-yellow-400 via-amber-400 to-yellow-500 text-zinc-950 font-black text-base sm:text-lg uppercase tracking-wider shadow-xl animate-pulse-glow active:scale-95 transition-transform flex items-center justify-center gap-2 cursor-pointer">
+                    <span>Sblocca il tuo regalo</span>
+                    <span class="text-2xl">🎁</span>
+                </button>
+                <p class="text-[11px] text-zinc-400 mt-3 italic">
+                    *Premendo accetti di non accusare.
+                </p>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- FASE 2: CARICAMENTO FINTO / SUSPENSE MEME                 -->
+        <!-- ========================================================= -->
+        <section id="screen-loading" class="hidden flex-col items-center text-center space-y-6 my-auto">
+            <!-- Spinner Tecnologico -->
+            <div class="relative w-24 h-24 flex items-center justify-center">
+                <div class="absolute inset-0 rounded-full border-4 border-zinc-800"></div>
+                <div class="absolute inset-0 rounded-full border-4 border-t-yellow-400 border-r-emerald-400 border-b-transparent border-l-transparent animate-spin"></div>
+                <span id="loading-percent" class="font-mono text-xl font-black text-yellow-400">0%</span>
+            </div>
+
+            <div class="space-y-2 w-full">
+                <h2 class="text-xl font-extrabold uppercase tracking-wide text-white">
+                    Elaborazione Regalo...
+                </h2>
+                <!-- Testo dinamico meme -->
+                <div class="h-14 flex items-center justify-center px-2">
+                    <p id="loading-text" class="text-sm sm:text-base font-semibold text-yellow-300 transition-opacity duration-200">
+                        Inizializzazione server di Babbo Natale...
+                    </p>
+                </div>
+            </div>
+
+            <!-- Barra di avanzamento -->
+            <div class="w-full bg-zinc-900/90 border border-white/15 rounded-full h-4 p-0.5 overflow-hidden shadow-inner">
+                <div id="loading-bar" class="h-full bg-gradient-to-r from-red-600 via-yellow-400 to-emerald-500 rounded-full transition-all duration-300 ease-out" style="width: 0%"></div>
+            </div>
+
+            <!-- Log terminale ironico -->
+            <div id="terminal-logs" class="w-full bg-black/70 border border-zinc-800 rounded-xl p-3 text-left font-mono text-[11px] text-zinc-400 h-28 overflow-hidden flex flex-col justify-end space-y-1">
+                <div class="text-emerald-400">> Connessione al polo nord... OK</div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- FASE 3: IL GRANDE REVEAL + SCHEDA APPLE + FORTUNA 2027    -->
+        <!-- ========================================================= -->
+        <section id="screen-reveal" class="hidden flex-col items-center space-y-8 pb-8">
+            
+            <!-- Badge Vincita -->
+            <div class="text-center space-y-2 pt-2">
+                <span class="inline-block bg-red-600 text-white text-xs font-black uppercase tracking-widest px-3 py-1 rounded-full shadow-lg">
+                    🚨 ALLERTA REGALO EPICO 🚨
+                </span>
+                <h1 class="text-2xl sm:text-3xl font-black uppercase leading-tight text-white">
+                    COMPLIMENTI! HAI VINTO UN <span class="text-gold-gradient">ASSET FINANZIARIO</span> AD ALTO RISCHIO!
+                </h1>
+                <p class="text-sm text-zinc-200 font-medium leading-relaxed bg-black/40 p-3 rounded-xl border border-white/10">
+                    Un autentico <strong class="text-yellow-400">MAZZO DI CARTE NAPOLETANE</strong> <br>
+                    <span class="text-xs text-zinc-400">(Edizione Limitata: zero batterie, 100% bestemmie a Scopa).</span>
+                </p>
+            </div>
+
+            <!-- CARTA NAPOLETANA 3D INTERATTIVA (FLIP) -->
+            <div class="flex flex-col items-center">
+                <div class="w-56 h-84 sm:w-60 sm:h-96 perspective-1000 cursor-pointer" onclick="flipMainCard()" style="height: 360px;">
+                    <div id="main-card-inner" class="card-3d-inner">
+                        
+                        <!-- RETRO CARTA (Decorazione Napoletana Classica) -->
+                        <div class="card-face card-back flex items-center justify-center p-4">
+                            <div class="w-full h-full border-2 border-yellow-300/70 rounded-xl flex flex-col items-center justify-center bg-red-950/60 backdrop-blur-xs p-3 text-center">
+                                <span class="text-3xl mb-2">👑</span>
+                                <span class="font-serif font-bold text-yellow-200 text-sm tracking-widest uppercase">Napoletane</span>
+                                <span class="font-mono text-[10px] text-yellow-400/80 mt-1">TOCCA PER GIRARE</span>
+                            </div>
+                        </div>
+
+                        <!-- FRONTE CARTA: L'ASSO DI BASTONI / SETTEBELLO CUSTOM SVG -->
+                        <div class="card-face card-front p-3 flex flex-col justify-between select-none">
+                            <div class="napoletana-border w-full h-full p-2.5 flex flex-col justify-between items-center bg-[#FFFBEB]">
+                                <!-- Intestazione Carta -->
+                                <div class="w-full flex justify-between items-center px-1">
+                                    <span class="font-serif font-black text-xl text-red-700">1</span>
+                                    <span class="font-mono text-[9px] font-bold uppercase tracking-widest text-zinc-500">Edizione Secret Santa</span>
+                                    <span class="font-serif font-black text-xl text-red-700">1</span>
+                                </div>
+
+                                <!-- Illustrazione Vettoriale Asso di Bastoni Napoletano -->
+                                <div class="my-auto flex flex-col items-center justify-center">
+                                    <svg class="w-36 h-48 drop-shadow-md" viewBox="0 0 160 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                        <!-- Raggi dorati di sfondo -->
+                                        <circle cx="80" cy="110" r="55" fill="#FEF08A" opacity="0.5"/>
+                                        <circle cx="80" cy="110" r="40" stroke="#EAB308" stroke-width="1.5" stroke-dasharray="4 4"/>
+                                        
+                                        <!-- Foglie d'alloro / decorazioni laterali -->
+                                        <path d="M52 145C35 130 35 90 52 75" stroke="#15803D" stroke-width="4" stroke-linecap="round"/>
+                                        <path d="M108 145C125 130 125 90 108 75" stroke="#15803D" stroke-width="4" stroke-linecap="round"/>
+                                        <circle cx="42" cy="110" r="5" fill="#DC2626"/>
+                                        <circle cx="118" cy="110" r="5" fill="#DC2626"/>
+                                        <circle cx="46" cy="90" r="4" fill="#EAB308"/>
+                                        <circle cx="114" cy="90" r="4" fill="#EAB308"/>
+                                        <circle cx="46" cy="130" r="4" fill="#EAB308"/>
+                                        <circle cx="114" cy="130" r="4" fill="#EAB308"/>
+
+                                        <!-- Il Grande Bastone Centrale (Clava Napoletana) -->
+                                        <path d="M74 28C74 22 86 22 86 28L91 185C91 193 69 193 69 185L74 28Z" fill="#92400E" stroke="#1C1917" stroke-width="3"/>
+                                        <!-- Sfumatura legno -->
+                                        <path d="M78 30L81 183" stroke="#D97706" stroke-width="3" stroke-linecap="round"/>
+                                        <!-- Nodi del bastone -->
+                                        <ellipse cx="71" cy="70" rx="4" ry="2.5" fill="#78350F" stroke="#1C1917" stroke-width="2"/>
+                                        <ellipse cx="89" cy="105" rx="4" ry="2.5" fill="#78350F" stroke="#1C1917" stroke-width="2"/>
+                                        <ellipse cx="70" cy="145" rx="4" ry="2.5" fill="#78350F" stroke="#1C1917" stroke-width="2"/>
+
+                                        <!-- Cartiglio centrale con motto meme -->
+                                        <rect x="22" y="96" width="116" height="28" rx="6" fill="#DC2626" stroke="#1C1917" stroke-width="2.5"/>
+                                        <text x="80" y="114" text-anchor="middle" fill="#FEF08A" font-family="Montserrat, sans-serif" font-weight="900" font-size="11" letter-spacing="0.5">ASSO DI MAZZATE</text>
+                                    </svg>
+                                </div>
+
+                                <!-- Motto inferiore carta -->
+                                <div class="w-full text-center border-t border-zinc-300 pt-1.5">
+                                    <p class="font-serif italic font-bold text-xs text-red-800">
+                                        "Chi non risica, non scopa."
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <button onclick="flipMainCard()" class="mt-3 text-xs font-mono text-yellow-300/80 underline flex items-center gap-1 cursor-pointer">
+                    <span>🔄 Tocca la carta per girarla</span>
+                </button>
+            </div>
+
+            <!-- SEZIONE 4: CARATTERISTICHE TECNICHE (STILE APPLE KEYNOTE) -->
+            <div class="w-full bg-zinc-950/80 backdrop-blur-md border border-white/15 rounded-3xl p-5 shadow-2xl space-y-4">
+                <div class="flex items-center justify-between border-b border-white/10 pb-3">
+                    <div>
+                        <span class="text-[10px] font-mono uppercase tracking-widest text-yellow-400">Specifiche Hardware</span>
+                        <h3 class="text-lg font-black text-white">Napoletane Pro Max™</h3>
+                    </div>
+                    <span class="bg-white/10 text-white text-xs font-bold px-2.5 py-1 rounded-lg">v40.0</span>
+                </div>
+
+                <div class="grid grid-cols-1 gap-3 text-sm">
+                    <!-- Spec 1 -->
+                    <div class="bg-white/5 rounded-2xl p-3.5 border border-white/5 flex items-start gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-yellow-400/20 text-yellow-400 flex items-center justify-center shrink-0 font-bold text-lg">
+                            🧠
+                        </div>
+                        <div>
+                            <div class="text-xs text-zinc-400 font-semibold uppercase">Processore</div>
+                            <div class="font-bold text-white">Cartoncino plastificato A18 Bionic</div>
+                            <div class="text-xs text-zinc-400 mt-0.5">Resistente agli schizzi di spumante e panettone.</div>
+                        </div>
+                    </div>
+
+                    <!-- Spec 2 -->
+                    <div class="bg-white/5 rounded-2xl p-3.5 border border-white/5 flex items-start gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-emerald-400/20 text-emerald-400 flex items-center justify-center shrink-0 font-bold text-lg">
+                            🔋
+                        </div>
+                        <div>
+                            <div class="text-xs text-zinc-400 font-semibold uppercase">Autonomia</div>
+                            <div class="font-bold text-white">Infinita (finché non perdi il Settebello)</div>
+                            <div class="text-xs text-zinc-400 mt-0.5">Ricarica rapida tramite bestemmia tattica.</div>
+                        </div>
+                    </div>
+
+                    <!-- Spec 3 -->
+                    <div class="bg-white/5 rounded-2xl p-3.5 border border-white/5 flex items-start gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-rose-400/20 text-rose-400 flex items-center justify-center shrink-0 font-bold text-lg">
+                            📡
+                        </div>
+                        <div>
+                            <div class="text-xs text-zinc-400 font-semibold uppercase">Connettività</div>
+                            <div class="font-bold text-white">Tavolo della cucina + urla dei parenti</div>
+                            <div class="text-xs text-zinc-400 mt-0.5">Latenza zero negli insulti a Tressette.</div>
+                        </div>
+                    </div>
+
+                    <!-- Spec 4 -->
+                    <div class="bg-white/5 rounded-2xl p-3.5 border border-white/5 flex items-start gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-indigo-400/20 text-indigo-400 flex items-center justify-center shrink-0 font-bold text-lg">
+                            🎮
+                        </div>
+                        <div>
+                            <div class="text-xs text-zinc-400 font-semibold uppercase">Modalità Multiplayer</div>
+                            <div class="font-bold text-white">Scopa, Briscola, Tressette e "Asso che fugge"</div>
+                            <div class="text-xs text-zinc-400 mt-0.5">Supporta fino a 40 giocatori nel "Cucù" della Vigilia.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SEZIONE 5: MINI-GIOCO "PESCA LA TUA FORTUNA NEL 2027" -->
+            <div class="w-full bg-gradient-to-b from-amber-500/15 to-red-950/40 border border-yellow-400/40 rounded-3xl p-5 text-center space-y-4 shadow-xl">
+                <div class="space-y-1">
+                    <span class="text-xs font-mono uppercase tracking-widest text-yellow-400 font-bold">🔮 Oracolo Partenopeo</span>
+                    <h3 class="text-xl font-black text-white">Scopri il tuo futuro nel 2027</h3>
+                    <p class="text-xs text-zinc-300">Pesca una carta dal mazzo per ricevere la tua profezia ufficiale.</p>
+                </div>
+
+                <!-- Box Risultato Carta Pescata (SEMPRE 8 DI COPPE) -->
+                <div id="fortune-result" class="hidden bg-black/60 border border-yellow-400/30 rounded-2xl p-4 space-y-3 transition-all">
+                    <div class="flex items-center justify-center gap-3.5">
+                        <!-- Illustrazione SVG Miniatura 8 di Coppe Napoletano -->
+                        <div class="w-16 h-22 rounded-xl bg-[#FFFBEB] border-2 border-yellow-500 shadow-md p-1.5 flex flex-col items-center justify-between shrink-0">
+                            <span class="font-serif font-black text-[11px] text-red-700 leading-none self-start">8</span>
+                            <svg class="w-9 h-11" viewBox="0 0 60 70" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <!-- Coppa dorata napoletana -->
+                                <path d="M16 14H44L40 34C39 40 34 44 30 44C26 44 21 40 20 34L16 14Z" fill="#FACC15" stroke="#1C1917" stroke-width="2.5"/>
+                                <path d="M20 20H40" stroke="#DC2626" stroke-width="2"/>
+                                <rect x="27" y="44" width="6" height="12" fill="#EAB308" stroke="#1C1917" stroke-width="2"/>
+                                <path d="M18 58H42L39 54H21L18 58Z" fill="#FACC15" stroke="#1C1917" stroke-width="2"/>
+                            </svg>
+                            <span class="font-serif font-black text-[11px] text-red-700 leading-none self-end">8</span>
+                        </div>
+                        <div class="text-left">
+                            <span class="text-[10px] font-mono uppercase text-yellow-400 font-bold">Carta Estratta:</span>
+                            <h4 id="fortune-card-name" class="text-lg font-black text-white leading-tight">8 di Coppe</h4>
+                            <span id="fortune-rigged-badge" class="hidden text-[10px] font-mono text-rose-400">⚠️ Destino immutabile</span>
+                        </div>
+                    </div>
+                    <p id="fortune-text" class="text-sm text-yellow-100 font-bold italic bg-white/5 p-3 rounded-xl border border-white/10">
+                        "Grande sconfitta a scopone: cambia gioco, nun fa p te"
+                    </p>
+                </div>
+
+                <button id="btn-draw-fortune" onclick="drawFortune()" class="w-full py-3.5 px-5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-extrabold text-sm uppercase tracking-wider shadow-lg border border-red-400/40 active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer">
+                    <span>🃏 Pesca la tua carta fortuna</span>
+                </button>
+            </div>
+
+            <!-- SEZIONE 6: FOOTER / CALL TO ACTION FINALE -->
+            <footer class="w-full bg-yellow-400 text-zinc-950 rounded-3xl p-6 text-center space-y-4 shadow-2xl">
+                <div class="text-3xl">👀🎁</div>
+                <h3 class="text-xl font-black uppercase leading-snug">
+                    Ora alza gli occhi dal telefono e prendi il pacchetto.
+                </h3>
+                <p class="text-sm font-bold text-zinc-800">
+                    Buon Natale, tirchio! (E non barare quando dai le carte).
+                </p>
+
+                <div class="pt-2 flex flex-col sm:flex-row gap-2.5">
+                    <button onclick="copyShareMessage()" class="flex-1 py-3 px-4 rounded-xl bg-zinc-950 text-yellow-400 font-bold text-xs uppercase tracking-wider active:scale-95 transition-transform cursor-pointer">
+                        📋 Copia insulto per il gruppo
+                    </button>
+                    <button onclick="resetExperience()" class="py-3 px-4 rounded-xl bg-black/15 text-zinc-950 font-bold text-xs uppercase tracking-wider active:scale-95 transition-transform cursor-pointer">
+                        🔄 Rigioca
+                    </button>
+                </div>
+            </footer>
+
+        </section>
+
+    </main>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // ==========================================
+        // 0. CONFIGURAZIONE CREDENZIALI (PERSONALIZZABILI QUI!)
+        // ==========================================
+        // Puoi cambiare queste due variabili con il soprannome del tuo amico e una password a tema!
+        const NOME_UTENTE_CORRETTO = "Giovannino";
+        const PASSWORD_CORRETTA = "sempre";
+
+        let authAttempts = 0;
+        let hintStep = 0;
+
+        const authErrorMessages = [
+            "🚫 Accesso negato! Sicuro di non essere un infiltrato?",
+            "❌ Sbagliato! Neanche a indovinare le password sei buono...",
+            "🚨 Allarme intruso! Babbo Natale sta già chiamando la finanza.",
+            "🤦‍♂️ Ancora errore? Mi sa che pure col mazzo di carte farai fatica..."
+        ];
+
+        function togglePasswordVisibility() {
+            const pwdInput = document.getElementById('auth-password');
+            const eyeIcon = document.getElementById('eye-icon');
+            if (pwdInput.type === 'password') {
+                pwdInput.type = 'text';
+                eyeIcon.innerText = '🙈';
+            } else {
+                pwdInput.type = 'password';
+                eyeIcon.innerText = '👁️';
+            }
+        }
+
+        function handleAuthSubmit(event) {
+            event.preventDefault();
+            const userVal = document.getElementById('auth-username').value.trim().toLowerCase();
+            const passVal = document.getElementById('auth-password').value.trim().toLowerCase();
+            const formEl = document.getElementById('auth-form');
+            const feedbackEl = document.getElementById('auth-feedback');
+
+            if (userVal === NOME_UTENTE_CORRETTO.toLowerCase() && passVal === PASSWORD_CORRETTA.toLowerCase()) {
+                // Login riuscito!
+                if (navigator.vibrate) navigator.vibrate([60, 40, 100]);
+                feedbackEl.className = "rounded-xl p-3 text-xs font-bold leading-relaxed border bg-emerald-950/80 border-emerald-500/50 text-emerald-300";
+                feedbackEl.innerText = "✅ Identità confermata! Benvenuto, fenomeno. Sblocco area VIP...";
+                feedbackEl.classList.remove('hidden');
+
+                setTimeout(() => {
+                    document.getElementById('screen-auth').classList.add('hidden');
+                    const introScreen = document.getElementById('screen-intro');
+                    introScreen.classList.remove('hidden');
+                    introScreen.classList.add('flex');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }, 850);
+            } else {
+                // Login errato -> Effetto shake + messaggio meme + indizio progressivo
+                if (navigator.vibrate) navigator.vibrate([80, 50, 80]);
+                formEl.classList.remove('animate-shake');
+                void formEl.offsetWidth; // trigger reflow
+                formEl.classList.add('animate-shake');
+
+                const errMsg = authErrorMessages[authAttempts % authErrorMessages.length];
+                authAttempts++;
+
+                let extraHint = "";
+                if (authAttempts === 2) {
+                    extraHint = `<br><span class="text-yellow-300 mt-1 block">💡 Indizio 1: chi sei?  forza napoli ...</span>`;
+                } else if (authAttempts >= 3) {
+                    extraHint = `<br><span class="text-yellow-300 mt-1 block">🆘 Dai, te lo dico io: scrivi <b>${NOME_UTENTE_CORRETTO}</b> e <b>${PASSWORD_CORRETTA}</b>!</span>`;
+                }
+
+                feedbackEl.className = "rounded-xl p-3 text-xs font-semibold leading-relaxed border bg-rose-950/80 border-rose-500/50 text-rose-200";
+                feedbackEl.innerHTML = errMsg + extraHint;
+                feedbackEl.classList.remove('hidden');
+            }
+        }
+
+        function revealAuthHint() {
+            if (navigator.vibrate) navigator.vibrate(35);
+            const feedbackEl = document.getElementById('auth-feedback');
+            hintStep++;
+
+            if (hintStep === 1) {
+                feedbackEl.className = "rounded-xl p-3 text-xs font-semibold leading-relaxed border bg-amber-950/80 border-yellow-500/50 text-yellow-200";
+                feedbackEl.innerHTML = `💡 <b>Indizio pietoso:</b><br>• Utente: <b>${NOME_UTENTE_CORRETTO}</b> (ironico, ovviamente)<br>• Password: <b>${PASSWORD_CORRETTA}</b> (il gioco napoletano a coppie)<br><span class="text-[11px] text-zinc-400 block mt-1">Se sei troppo pigro anche per scrivere, ripremi il tasto qui sotto.</span>`;
+                feedbackEl.classList.remove('hidden');
+            } else {
+                // Compila automaticamente i campi dopo averlo preso in giro
+                document.getElementById('auth-username').value = NOME_UTENTE_CORRETTO;
+                document.getElementById('auth-password').value = PASSWORD_CORRETTA;
+                feedbackEl.className = "rounded-xl p-3 text-xs font-semibold leading-relaxed border bg-amber-950/80 border-yellow-500/50 text-yellow-200";
+                feedbackEl.innerHTML = "🙄 Te li ho scritti io perché mi fai pena. Ora premi il tasto dorato!";
+                feedbackEl.classList.remove('hidden');
+            }
+        }
+
+        // ==========================================
+        // 1. GESTIONE SCHERMATE & CARICAMENTO FINTO
+        // ==========================================
+        const loadingMessages = [
+            { pct: 12, text: "Analisi del tuo karma natalizio...", log: "> Karma rilevato: dubbio (troppi pacchi tirati)." },
+            { pct: 30, text: "Calcolo del budget massimo consentito...", log: "> Fondi insufficienti (o quasi)" },
+            { pct: 52, text: "Esclusione iPhone 17 (troppo poveri)...", log: "> ERROR 404: Fondi insufficienti per Apple." },
+            { pct: 74, text: "Esclusione weekend sulla neve...", log: "> Reindirizzamento verso: " },
+            { pct: 92, text: "Ricerca di qualcosa di più economico...", log: "> Match perfetto trovato a Napoli!" },
+            { pct: 100, text: "Sblocco asset completato!", log: "> PREPARATI ALLA DELUSIONE..." }
+        ];
+
+        function startFakeLoading() {
+            // Vibrazione aptica se supportata dal telefono
+            if (navigator.vibrate) navigator.vibrate(50);
+
+            document.getElementById('screen-intro').classList.add('hidden');
+            const loadingScreen = document.getElementById('screen-loading');
+            loadingScreen.classList.remove('hidden');
+            loadingScreen.classList.add('flex');
+
+            const bar = document.getElementById('loading-bar');
+            const pctText = document.getElementById('loading-percent');
+            const msgText = document.getElementById('loading-text');
+            const logsContainer = document.getElementById('terminal-logs');
+
+            let step = 0;
+
+            const interval = setInterval(() => {
+                if (step < loadingMessages.length) {
+                    const current = loadingMessages[step];
+                    bar.style.width = current.pct + '%';
+                    pctText.innerText = current.pct + '%';
+                    
+                    // Effetto fade sul testo
+                    msgText.style.opacity = 0;
+                    setTimeout(() => {
+                        msgText.innerText = current.text;
+                        msgText.style.opacity = 1;
+                    }, 150);
+
+                    // Aggiungi riga al terminale
+                    const logLine = document.createElement('div');
+                    logLine.innerText = current.log;
+                    if (step === 2 || step === 3) logLine.classList.add('text-rose-400');
+                    if (step === 4 || step === 5) logLine.classList.add('text-yellow-300');
+                    logsContainer.appendChild(logLine);
+                    logsContainer.scrollTop = logsContainer.scrollHeight;
+
+                    if (navigator.vibrate) navigator.vibrate(30);
+                    step++;
+                } else {
+                    clearInterval(interval);
+                    setTimeout(triggerReveal, 600);
+                }
+            }, 950);
+        }
+
+        // ==========================================
+        // 2. REVEAL DEL REGALO & INTERAZIONE CARTA
+        // ==========================================
+        function triggerReveal() {
+            if (navigator.vibrate) navigator.vibrate([100, 50, 150]);
+
+            document.getElementById('screen-loading').classList.add('hidden');
+            const revealScreen = document.getElementById('screen-reveal');
+            revealScreen.classList.remove('hidden');
+            revealScreen.classList.add('flex');
+
+            launchConfetti();
+
+            setTimeout(() => {
+                document.getElementById('main-card-inner').classList.add('card-3d-flipped');
+            }, 700);
+        }
+
+        function flipMainCard() {
+            if (navigator.vibrate) navigator.vibrate(25);
+            const cardInner = document.getElementById('main-card-inner');
+            cardInner.classList.toggle('card-3d-flipped');
+        }
+
+        // ==========================================
+        // 3. MINI-GIOCO "PESCA LA TUA FORTUNA NEL 2027" (TRUCCATO: SEMPRE 8 DI COPPE!)
+        // ==========================================
+        let fortuneDrawsCount = 0;
+
+        function drawFortune() {
+            if (navigator.vibrate) navigator.vibrate(40);
+
+            const resultBox = document.getElementById('fortune-result');
+            const btn = document.getElementById('btn-draw-fortune');
+            const riggedBadge = document.getElementById('fortune-rigged-badge');
+
+            // Piccolo effetto caricamento
+            btn.disabled = true;
+            btn.innerHTML = "<span>🔮 Mescolando il mazzo...</span>";
+
+            setTimeout(() => {
+                fortuneDrawsCount++;
+                document.getElementById('fortune-card-name').innerText = "8 di Coppe";
+                document.getElementById('fortune-text').innerText = '"Grande sconfitta a scopone: cambia gioco, nun fa p te"';
+
+                if (fortuneDrawsCount > 1) {
+                    riggedBadge.classList.remove('hidden');
+                    showToast("Inutile che riprovi: esce sempre l'8 di Coppe!", "🃏");
+                }
+
+                resultBox.classList.remove('hidden');
+                btn.disabled = false;
+                btn.innerHTML = "<span>🔄 Riprova (tanto esce sempre questa)</span>";
+            }, 400);
+        }
+
+        // ==========================================
+        // 4. UTILITY: TOAST, COPIA CLIPBOARD, RESET
+        // ==========================================
+        function showToast(message, icon = "✨") {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').innerText = message;
+            document.getElementById('toast-icon').innerText = icon;
+
+            toast.classList.remove('opacity-0', '-translate-y-4');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', '-translate-y-4');
+            }, 2800);
+        }
+
+        function copyShareMessage() {
+            const textToCopy = "Pensavo di aver vinto un iPhone al Secret Santa via NFC e invece mi hanno regalato un mazzo di carte napoletane 😭🃏 Buon Natale tirchi!";
+            
+            // Uso di execCommand per massima compatibilità mobile e iframe
+            const textArea = document.createElement("textarea");
+            textArea.value = textToCopy;
+            textArea.style.position = "fixed";
+            textArea.style.left = "-9999px";
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+
+            try {
+                document.execCommand('copy');
+                showToast("Messaggio copiato! Incollalo su WhatsApp", "📋");
+            } catch (err) {
+                showToast("Impossibile copiare, fai uno screenshot!", "📸");
+            }
+
+            document.body.removeChild(textArea);
+        }
+
+        function resetExperience() {
+            document.getElementById('screen-reveal').classList.add('hidden');
+            document.getElementById('screen-reveal').classList.remove('flex');
+            document.getElementById('screen-intro').classList.add('hidden');
+            document.getElementById('screen-intro').classList.remove('flex');
+            document.getElementById('main-card-inner').classList.remove('card-3d-flipped');
+            document.getElementById('fortune-result').classList.add('hidden');
+            document.getElementById('fortune-rigged-badge').classList.add('hidden');
+            fortuneDrawsCount = 0;
+
+            document.getElementById('terminal-logs').innerHTML = '<div class="text-emerald-400">> Connessione al polo nord... OK</div>';
+            document.getElementById('loading-bar').style.width = '0%';
+            document.getElementById('loading-percent').innerText = '0%';
+
+            // Reset form auth
+            document.getElementById('auth-username').value = '';
+            document.getElementById('auth-password').value = '';
+            document.getElementById('auth-feedback').classList.add('hidden');
+            authAttempts = 0;
+            hintStep = 0;
+
+            const authScreen = document.getElementById('screen-auth');
+            authScreen.classList.remove('hidden');
+            authScreen.classList.add('flex');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // ==========================================
+        // 5. MOTORE CORIANDOLI FESTIVI (CANVAS)
+        // ==========================================
+        function launchConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const colors = ['#FACC15', '#DC2626', '#10B981', '#FDE047', '#FFFFFF', '#EF4444'];
+            const pieces = [];
+            const numberOfPieces = 130;
+
+            for (let i = 0; i < numberOfPieces; i++) {
+                pieces.push({
+                    x: canvas.width / 2,
+                    y: canvas.height / 2 - 50,
+                    vx: (Math.random() - 0.5) * 18,
+                    vy: (Math.random() - 0.7) * 20,
+                    size: Math.random() * 9 + 5,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    rotation: Math.random() * 360,
+                    rotationSpeed: (Math.random() - 0.5) * 12,
+                    gravity: 0.45,
+                    drag: 0.96
+                });
+            }
+
+            let animationFrameId;
+
+            function update() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                let activePieces = 0;
+
+                pieces.forEach(p => {
+                    p.vx *= p.drag;
+                    p.vy *= p.drag;
+                    p.vy += p.gravity;
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.rotation += p.rotationSpeed;
+
+                    if (p.y < canvas.height + 20) {
+                        activePieces++;
+                        ctx.save();
+                        ctx.translate(p.x, p.y);
+                        ctx.rotate((p.rotation * Math.PI) / 180);
+                        ctx.fillStyle = p.color;
+                        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+                        ctx.restore();
+                    }
+                });
+
+                if (activePieces > 0) {
+                    animationFrameId = requestAnimationFrame(update);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    cancelAnimationFrame(animationFrameId);
+                }
+            }
+
+            update();
+        }
+
+        // Adatta canvas al resize dello schermo
+        window.addEventListener('resize', () => {
+            const canvas = document.getElementById('confetti-canvas');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+    </script>
+</body>
+</html>
